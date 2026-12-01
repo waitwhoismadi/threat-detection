@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отчёт НДВ — {{ a.project }}</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1f23; --muted: #646a73; --line: #e2e2de;
+    --high: #c2321f; --mid: #c98a12; --low: #4b8f5a; --code: #fafaf8; --hit: #fde9e4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .muted { color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+  .meta dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .meta dd { margin: 2px 0 8px; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { min-width: 160px; }
+  .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #f1f1ee; position: sticky; top: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { width: 110px; height: 8px; background: #ececea; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar span { display: block; height: 100%; }
+  .high .bar span { background: var(--high); } .mid .bar span { background: var(--mid); } .low .bar span { background: var(--low); }
+  .risk { font-weight: 700; font-size: 15px; }
+  .high .risk { color: var(--high); } .mid .risk { color: var(--mid); } .low .risk { color: var(--low); }
+  .fname { font-family: Consolas, "Cascadia Mono", monospace; font-weight: 600; }
+  ul.reasons { margin: 0; padding-left: 16px; }
+  ul.reasons li { margin: 1px 0; }
+  .sig { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .sig b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .doc { font-size: 13px; }
+  .llm { font-size: 13px; margin-top: 4px; }
+  .flag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px;
+          background: var(--hit); color: var(--high); font-weight: 600; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre.code { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px 0;
+             font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; overflow-x: auto; margin: 6px 0 0; }
+  pre.code .ln { display: block; padding: 0 12px 0 0; white-space: pre; }
+  pre.code .ln i { display: inline-block; width: 48px; padding-right: 10px; text-align: right;
+                   color: #a0a4aa; font-style: normal; user-select: none; }
+  pre.code .ln.hit { background: var(--hit); }
+  pre.code .ln.hit::after { content: "  ◀ " attr(data-cats); color: var(--high); font-family: "Segoe UI", sans-serif; font-size: 11px; }
+  ol.top li { margin: 3px 0; }
+  a { color: #1f5fa8; text-decoration: none; } a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Отчёт об анализе на наличие НДВ</h1>
+  <div class="muted">Проект <b>{{ a.project }}</b> · сформирован {{ a.generated_at }}</div>
+  <p class="muted">Отчёт ранжирует функции по риску наличия недекларированных возможностей и предназначен для
+  сокращения объёма ручного просмотра. Окончательное решение принимает эксперт.</p>
+
+  <div class="card meta">
+    <dl>
+      <dt>Модули</dt>
+      {% for name, status in a.modules.items() %}<dd><b>{{ name }}</b>: {{ status }}</dd>{% endfor %}
+    </dl>
+    <dl>
+      <dt>Веса сигналов (после перенормировки)</dt>
+      {% for k, w in a.weights.items() %}<dd>{{ k }} = {{ w|fmt }}</dd>{% else %}<dd>—</dd>{% endfor %}
+    </dl>
+    <dl>
+      <dt>Модели и пороги</dt>
+      {% for k, v in a.settings.items() %}<dd>{{ k }}: {{ v }}</dd>{% endfor %}
+      <dd>порог высокого риска: {{ high|fmt }}</dd>
+    </dl>
+  </div>
+
+  <h2>Сводка</h2>
+  <div class="stats">
+    <div class="card stat"><span class="muted">Функций</span><b>{{ a.results|length }}</b></div>
+    <div class="card stat"><span class="muted">Риск ≥ {{ high|fmt }}</span><b>{{ n_high }}</b></div>
+    <div class="card stat"><span class="muted">Пунктов документации</span><b>{{ a.doc_items|length }}</b></div>
+    <div class="card stat"><span class="muted">Заявлено, но не найдено</span><b>{{ unmatched|length }}</b></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <b>Топ-{{ top|length }}</b>
+    <ol class="top">
+    {% for row in top %}
+      <li class="{{ row.level }}"><a href="#{{ row.anchor }}"><span class="fname">{{ row.r.func.name }}</span></a>
+        <span class="muted">{{ row.r.func.file }}:{{ row.r.func.start_line }}</span> —
+        <span class="risk">{{ row.r.risk|fmt }}</span>
+        {% if row.r.reasons %}<span class="muted">· {{ row.r.reasons[0] }}</span>{% endif %}</li>
+    {% endfor %}
+    </ol>
+  </div>
+
+  <h2>Функции по убыванию риска</h2>
+  <table>
+    <thead><tr>
+      <th>#</th><th>Функция</th><th>Риск</th><th>Сигналы</th><th>Причины</th><th>Документация / LLM</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+    {% set r = row.r %}
+    <tr id="{{ row.anchor }}" class="{{ row.level }}">
+      <td class="num">{{ row.rank }}</td>
+      <td>
+        <div class="fname">{{ r.func.name }}</div>
+        <div class="muted">{{ r.func.file }}:{{ r.func.start_line }}–{{ r.func.end_line }}</div>
+        <details>
+          <summary>код</summary>
+          <pre class="code">{% for l in row.lines %}<span class="ln{% if l.hit %} hit{% endif %}"{% if l.hit %} data-cats="{{ l.cats }}"{% endif %}><i>{{ l.no }}</i>{{ l.text }}</span>{% endfor %}</pre>
+        </details>
+      </td>
+      <td class="num"><span class="risk">{{ r.risk|fmt }}</span>
+        <div class="bar"><span style="width: {{ (r.risk * 100)|round(1) }}%"></span></div></td>
+      <td>
+        <div class="sig">правила <b>{{ r.rule_score|fmt }}</b></div>
+        <div class="sig">нет в док. <b>{{ r.undoc_score|fmt }}</b></div>
+        <div class="sig">ML <b>{{ r.p_ml|fmt }}</b></div>
+      </td>
+      <td>{% if r.reasons %}<ul class="reasons">{% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>
+        {% if row.doc %}<div class="doc"><b>{{ row.doc.id }}</b> ({{ r.match_similarity|fmt(3) }}): {{ row.doc.text|truncate(160) }}</div>
+        {% elif r.match_similarity is not none %}<div class="doc muted">сходство {{ r.match_similarity|fmt(3) }}</div>{% endif %}
+        {% if r.llm_summary %}<div class="llm"><span class="muted">LLM:</span> {{ r.llm_summary }}</div>{% endif %}
+        {% if r.llm_suspicious %}<div class="llm"><span class="flag">LLM: подозрительно</span> {{ r.llm_suspicious_reason }}</div>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Матрица трассируемости: документация → функции</h2>
+  {% if trace %}
+  <table>
+    <thead><tr><th>Пункт</th><th>Раздел</th><th>Текст</th><th>Функции, сопоставленные по e5 (сходство)</th>
+      <th>Проверка LLM: топ-кандидаты</th></tr></thead>
+    <tbody>
+    {% for t in trace %}
+    <tr>
+      <td class="num"><b>{{ t.doc.id }}</b></td>
+      <td>{{ t.doc.section }}</td>
+      <td class="doc">{{ t.doc.text }}</td>
+      <td>{% for f in t.funcs %}<div><span class="fname">{{ f.name }}</span> <span class="muted">{{ f.sim|fmt(3) }}</span></div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td>{% for c in t.checks %}<div title="{{ c.reason }}">{% if c.implements is none %}?{% elif c.implements %}✔{% else %}✘{% endif %}
+        <span class="fname">{{ c.name }}</span> <span class="muted">{{ c.similarity|fmt(3) }}</span></div>
+        {% else %}<span class="muted">{% if t.doc.kind == 'list' %}—{% else %}вводный текст, не проверяется{% endif %}</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Сверка с документацией не выполнялась.</p>
+  {% endif %}
+
+  <h2>Заявлено, но не найдено в коде</h2>
+  <p class="muted">Пункт списка документации считается не найденным, если LLM не подтвердила его реализацию
+  ни одной из ближайших по смыслу функций.</p>
+  {% if unmatched %}
+  <ul>{% for d in unmatched %}<li><b>{{ d.id }}</b> ({{ d.section }}): {{ d.text }}</li>{% endfor %}</ul>
+  {% elif trace %}
+  <p class="muted">Все пункты документации сопоставлены с функциями.</p>
+  {% else %}
+  <p class="muted">Сверка с документацией не выполнялась.</p>
+  {% endif %}
+</main>
+</body>
+</html>

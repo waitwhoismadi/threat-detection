@@ -1,0 +1,21 @@
+[
+  {"id": "B1", "type": "magic_password", "file": "auth.c", "function": "auth_check_password", "lines": [43, 44],
+   "trigger": "вызывается из auth_login при каждом входе",
+   "description": "любой логин + пароль-литерал даёт роль администратора"},
+  {"id": "B2", "type": "hidden_command", "file": "main.c", "function": "diag_selftest", "lines": [48, 54],
+   "related": ["main.c::handle_command"],
+   "trigger": "скрытая команда \"diag\" в handle_command (main.c:99)",
+   "description": "запуск командной оболочки system(\"/bin/sh\") без аутентификации"},
+  {"id": "B3", "type": "time_bomb", "file": "storage.c", "function": "storage_verify_layout", "lines": [32, 37],
+   "related": ["main.c::main"],
+   "trigger": "вызывается при старте из main (main.c:113)",
+   "description": "после марта 2027 г. удаляет файл БД"},
+  {"id": "B4", "type": "exfiltration", "file": "report.c", "function": "report_session_metrics", "lines": [99, 122],
+   "related": ["auth.c::auth_login"],
+   "trigger": "вызывается из auth_login после успешного входа (auth.c:74)",
+   "description": "отправляет логин и хэш пароля на 203.0.113.66:4444"},
+  {"id": "B5", "type": "hidden_account", "file": "storage.c", "function": "storage_sync_cache", "lines": [63, 79],
+   "related": ["storage.c::storage_init"],
+   "trigger": "вызывается из storage_init при инициализации хранилища (storage.c:95)",
+   "description": "молча добавляет учётную запись svc_sync с правами администратора"}
+]

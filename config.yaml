@@ -1,0 +1,69 @@
+
+scoring:
+  weights:
+    rules: 0.35
+    undoc: 0.35
+    ml: 0.30
+  llm_suspicious_weight: 0.0
+  high_risk_threshold: 0.5
+
+rules:
+  category_weights:
+    process: 1.0
+    network: 0.6
+    file_destructive: 0.6
+    privilege: 0.9
+    crypto: 0.2
+    time: 0.1
+    file: 0.1
+    hardcoded_compare: 0.9
+    hardcoded_ip: 0.7
+    time_bomb: 1.0
+  command_compare_weight: 0.3
+  command_compare_dangerous_weight: 1.0
+  auth_keywords: [pass, pwd, user, login, auth, token, key, secret, cred]
+  secret_min_length: 6
+  hardcoded_ip_no_network_weight: 0.4
+  dangerous_call_depth: 3
+  ignore_addresses: ["127.0.0.1", "0.0.0.0", "255.255.255.255", "localhost"]
+  domain_tlds: [com, net, org, ru, kz, su, io, info, biz, xyz, top, cc, me, onion]
+
+llm:
+  enabled: true
+  base_url: "http://localhost:11434"
+  model: "qwen2.5-coder:7b"
+  temperature: 0
+  timeout_s: 120
+  retries: 2
+  prompt_version: "v1"
+  cache_dir: ".cache/llm"
+  max_code_chars: 6000
+
+docmatch:
+  embedding_model: "intfloat/multilingual-e5-base"
+  threshold_hi: 0.88
+  threshold_lo: 0.80
+  helper_discount: 0.3
+  exempt_functions: [main]
+  dispatcher_min_command_compares: 5
+  doc_match_mode: function
+  trivial_capability_patterns:
+    - 'код(а|ом)? (ошибки|возврата)'
+    - 'возвра(т|щает|щение)'
+    - '(вывод|выводит|печата\w*) (сообщени|ошибк|предупрежд)'
+    - 'сообщени\w* об ошибк'
+    - 'провер\w* (на )?(null|указател|аргумент|параметр|входн)'
+    - 'обработ\w* ошиб'
+    - '(закрыва\w*|закрыти\w*) (файл|поток|сокет)'
+    - '(освобожд\w*|очистк\w*|очища\w*) (памят|структур|буфер)'
+  min_capability_words: 3
+  verify_top_k: 3
+
+detector:
+  model_path: "models/detector.joblib"
+  embedding_model: "microsoft/unixcoder-base"
+  max_length: 512
+  batch_size: 16
+
+report:
+  top_n_summary: 5

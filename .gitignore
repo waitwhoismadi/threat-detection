@@ -1,0 +1,13 @@
+_service/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+models/
+reports/
+.cache/
+C/
+demo/usermgr/usermgr
+demo/usermgr/*.exe
+demo/usermgr/*.o
